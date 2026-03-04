@@ -1,0 +1,325 @@
+================================================================================
+IRIS — BUILD PROGRESS TRACKER
+"Giving eyes to the legal world of your company"
+================================================================================
+Last Updated: 2026-03-04
+Current Phase: NOT STARTED — Ready to begin Phase 1
+Overall Status: 0 / 8 phases complete
+================================================================================
+
+LEGEND:
+  [ ] = Not started
+  [>] = IN PROGRESS
+  [x] = DONE
+  [!] = Blocked / Issue
+
+--------------------------------------------------------------------------------
+PHASE 1 — Project Setup + Database + Docker
+--------------------------------------------------------------------------------
+Status: [ ] NOT STARTED
+Started:   —
+Completed: —
+
+Subtasks:
+  [ ] 1.1  Create iris-backend/ directory + Poetry project (Python 3.11)
+  [ ] 1.2  Add FastAPI + asyncpg + SQLAlchemy async to pyproject.toml
+  [ ] 1.3  Create app/config.py (Settings class loading from .env)
+  [ ] 1.4  Create app/database.py (async engine + session factory)
+  [ ] 1.5  Create SQLAlchemy models for: agents, log_entries, evidence_packages,
+            compliance_checks, users
+  [ ] 1.6  Initialize Alembic + create initial migration
+  [ ] 1.7  Create docker-compose.yml (PostgreSQL 16 + FastAPI app)
+  [ ] 1.8  Create Dockerfile for iris-backend
+  [ ] 1.9  Create .env.example with all required variables
+  [ ] 1.10 Verify: docker compose up runs and DB connects successfully
+
+Acceptance Criteria:
+  - `docker compose up` starts both Postgres and the FastAPI container
+  - `curl http://localhost:8000/health` returns {"status": "healthy"}
+  - All 5 DB tables created via Alembic migration
+  - No hardcoded secrets anywhere
+
+Notes:
+  —
+
+--------------------------------------------------------------------------------
+PHASE 2 — Hash Chain Engine
+--------------------------------------------------------------------------------
+Status: [ ] NOT STARTED
+Started:   —
+Completed: —
+
+Subtasks:
+  [ ] 2.1  Create app/core/hashchain.py
+  [ ] 2.2  Implement compute_entry_hash(prev_hash, timestamp_iso, log_data, agent_id)
+  [ ] 2.3  Implement get_genesis_hash() — uses "IRIS_GENESIS_BLOCK_2026" seed
+  [ ] 2.4  Implement verify_chain_integrity(start_id, end_id, db) → returns
+            {valid: bool, first_broken_position: int|None, checked: int}
+  [ ] 2.5  Implement get_chain_visualization_data(start_id, end_id, db) for frontend
+  [ ] 2.6  Implement simulate_tamper_entry(entry_id, db) — DEMO ONLY, env-gated
+  [ ] 2.7  Implement restore_tampered_entry(entry_id, db) — DEMO ONLY, env-gated
+  [ ] 2.8  Create tests/test_hashchain.py:
+            - test chain of 10 entries verifies correctly
+            - test tampered entry fails verification at correct position
+            - test downstream entries correctly marked invalid
+            - test genesis block uses correct seed
+  [ ] 2.9  All tests pass
+
+Acceptance Criteria:
+  - Hash formula: SHA256(prev_hash + timestamp_iso + log_data + agent_id)
+  - Genesis block prev_hash = SHA256("IRIS_GENESIS_BLOCK_2026")
+  - verify_chain_integrity detects tampering at exact position
+  - 100% test pass rate
+
+Notes:
+  —
+
+--------------------------------------------------------------------------------
+PHASE 3 — All API Endpoints
+--------------------------------------------------------------------------------
+Status: [ ] NOT STARTED
+Started:   —
+Completed: —
+
+Subtasks:
+  [ ] 3.1  Create Pydantic schemas for all models (app/schemas/)
+  [ ] 3.2  Build app/core/security.py (JWT + bcrypt + API key utils)
+  [ ] 3.3  Build app/middleware/auth.py (JWT middleware + API key middleware)
+  [ ] 3.4  Build app/api/auth.py: POST /auth/login, POST /auth/register, GET /auth/me
+  [ ] 3.5  Build app/api/agents.py: register, list, get, heartbeat
+  [ ] 3.6  Build app/api/logs.py:
+            - POST /logs/ingest (hash chain compute + store)
+            - POST /logs/ingest/batch
+            - GET /logs (with filters: agent_id, time range, level, source)
+            - GET /logs/{id}
+            - GET /logs/chain/verify
+            - GET /logs/chain/visualize
+  [ ] 3.7  Build app/api/evidence.py:
+            - POST /evidence/create
+            - POST /evidence/{id}/seal
+            - GET /evidence (list)
+            - GET /evidence/{id}
+            - GET /evidence/{id}/export
+            - POST /evidence/{id}/verify
+  [ ] 3.8  Build app/api/dashboard.py:
+            - GET /dashboard/stats
+            - GET /dashboard/activity
+            - GET /dashboard/alerts
+  [ ] 3.9  Register all routers in app/main.py
+  [ ] 3.10 Create tests/test_api.py — key endpoint tests
+  [ ] 3.11 Verify OpenAPI docs at /docs look correct
+
+Acceptance Criteria:
+  - All endpoints return correct HTTP status codes
+  - Auth middleware blocks unauthenticated requests properly
+  - Log ingest endpoint computes and stores correct hash chain
+  - chain/verify endpoint returns first broken link if any
+
+Notes:
+  —
+
+--------------------------------------------------------------------------------
+PHASE 4 — BSA Section 63 Certificate Generator
+--------------------------------------------------------------------------------
+Status: [ ] NOT STARTED
+Started:   —
+Completed: —
+
+Subtasks:
+  [ ] 4.1  Create app/core/certificate.py
+  [ ] 4.2  Implement generate_bsa_certificate(evidence_package_id, db) →
+            returns CertificateData object
+  [ ] 4.3  Implement all 7 required BSA fields (see LAWS.md Law 6)
+  [ ] 4.4  Add legal template text for regular use + operating condition statements
+  [ ] 4.5  Build app/api/compliance.py partial:
+            - GET /compliance/certificate/65b?evidence_id=X
+  [ ] 4.6  Create tests/test_certificate.py:
+            - test all 7 fields are populated
+            - test certificate is reproducible (same input = same output)
+            - test fails with 422 if required agent data missing
+
+Acceptance Criteria:
+  - All 7 BSA Section 63 Schedule fields present in certificate output
+  - Hash value field contains actual SHA-256 of evidence package
+  - Reproducible output for same evidence package
+
+Notes:
+  —
+
+--------------------------------------------------------------------------------
+PHASE 5 — Compliance Engine
+--------------------------------------------------------------------------------
+Status: [ ] NOT STARTED
+Started:   —
+Completed: —
+
+Subtasks:
+  [ ] 5.1  Create app/core/compliance.py
+  [ ] 5.2  Implement score_framework_compliance(framework, db) → returns score + details
+  [ ] 5.3  Implement check_* functions for each framework:
+            - check_dpdp_requirements() — 15 requirements
+            - check_rbi_requirements() — 10 requirements
+            - check_sebi_cscrf_requirements() — 10 requirements
+            - check_iso27001_requirements() — 10 requirements
+            - check_soc2_requirements() — 10 requirements (stretch)
+  [ ] 5.4  Seed compliance_checks table with all requirements + auto-eval functions
+  [ ] 5.5  Complete app/api/compliance.py:
+            - GET /compliance/score
+            - GET /compliance/{framework}
+            - GET /compliance/certificate/65b
+            - GET /compliance/report/{framework}
+
+Acceptance Criteria:
+  - 45+ compliance requirements seeded across 4-5 frameworks
+  - Each requirement has auto-evaluation logic (not static values)
+  - DPDP Act check matches example terminal output in spec (76.7% baseline)
+
+Notes:
+  —
+
+--------------------------------------------------------------------------------
+PHASE 6 — Seed Data & Demo Mode
+--------------------------------------------------------------------------------
+Status: [ ] NOT STARTED
+Started:   —
+Completed: —
+
+Subtasks:
+  [ ] 6.1  Create scripts/seed.py
+  [ ] 6.2  Seed 3 agents (web-server-01, db-server-01, app-server-01)
+  [ ] 6.3  Generate 1000 log entries with REAL hash chains across all 3 agents
+  [ ] 6.4  Log types: auth (login/logout/fail/lock/brute-force), file_integrity,
+            network, system, app, evidence, compliance events
+  [ ] 6.5  Timestamps span last 7 days (realistic distribution)
+  [ ] 6.6  Create 2 evidence packages (1 sealed, 1 draft)
+  [ ] 6.7  Seed compliance_checks data for all frameworks
+  [ ] 6.8  Create admin user (admin@iris.local / demo123)
+  [ ] 6.9  Verify chain integrity on all 1000 seeded entries (must be 100%)
+  [ ] 6.10 Create scripts/verify_chain.py — CLI tool to verify chain from terminal
+
+Acceptance Criteria:
+  - `python scripts/seed.py` runs without errors
+  - All 1000 log entries have valid hash chains
+  - `python scripts/verify_chain.py` reports 100% integrity
+  - Both evidence packages visible in API
+  - Admin user can login via POST /auth/login
+
+Notes:
+  Mock log messages from spec:
+  - "User admin@iris.local authenticated via SSO from 10.0.1.100"
+  - "Failed login attempt for user root from 192.168.1.45 (attempt 3/5)"
+  - "Brute force attack detected from 203.0.113.42 (15 attempts in 60s)"
+  - "File /etc/shadow modified by user root (hash changed)"
+  - "Unusual outbound connection: 10.0.2.8 -> 185.143.223.1:4444"
+  —
+
+--------------------------------------------------------------------------------
+PHASE 7 — Log Agent
+--------------------------------------------------------------------------------
+Status: [ ] NOT STARTED
+Started:   —
+Completed: —
+
+Subtasks:
+  [ ] 7.1  Create iris-agent/ directory
+  [ ] 7.2  Create iris-agent/agent.py (watchdog-based file monitor)
+  [ ] 7.3  Create iris-agent/config.yaml (api_url, api_key, log_paths, demo_mode)
+  [ ] 7.4  Implement: monitor file changes → ingest to API with API key auth
+  [ ] 7.5  Implement: heartbeat every 30 seconds (POST /agents/{id}/heartbeat)
+  [ ] 7.6  Implement: demo mode — generate fake logs every 2-5 seconds
+  [ ] 7.7  Create iris-agent/requirements.txt (watchdog, requests, pyyaml)
+  [ ] 7.8  Test: demo mode generates visible logs in the pipeline
+
+Acceptance Criteria:
+  - Agent starts with `python agent.py --config config.yaml`
+  - In demo mode: logs appear in backend every 2-5 seconds
+  - Heartbeat updates agent last_heartbeat in DB
+  - Realistic demo log messages matching spec examples
+
+Notes:
+  —
+
+--------------------------------------------------------------------------------
+PHASE 8 — Next.js Frontend
+--------------------------------------------------------------------------------
+Status: [ ] NOT STARTED
+Started:   —
+Completed: —
+
+Subtasks:
+  [ ] 8.1  Create iris-frontend/ with Next.js 14 (App Router) + Tailwind + shadcn/ui
+  [ ] 8.2  Configure Tailwind with all IRIS design system CSS variables and tokens
+  [ ] 8.3  Load JetBrains Mono + Inter from Google Fonts in layout.tsx
+  [ ] 8.4  Build Sidebar component with IRIS logo (glowing cyan dot) + nav
+  [ ] 8.5  Create lib/mockData.ts with REAL SHA-256 hash chains (js-sha256)
+  [ ] 8.6  Create lib/api.ts with backend client + mock fallback
+  [ ] 8.7  Build Dashboard page (/) — stat cards + charts + agent grid + alerts
+  [ ] 8.8  Build Log Pipeline page (/pipeline) — 3-column ingestion visualization
+  [ ] 8.9  Build Hash Chain Explorer (/chain) — THE SHOWSTOPPER
+            - Chain block visualization (140px x 100px blocks)
+            - Verification animation (150ms per block, 5 states)
+            - Tamper simulation (demo mode only)
+            - Block detail side panel
+  [ ] 8.10 Build Evidence Vault (/evidence) — table + sealing workflow modal
+            - 5-step sealing animation
+            - BSA certificate preview
+  [ ] 8.11 Build Compliance Center (/compliance) — terminal engine + radar chart
+  [ ] 8.12 Build Log Explorer (/logs) — search/filter/paginate
+  [ ] 8.13 Build Login page (/login)
+  [ ] 8.14 Polish: page transitions, loading skeletons, keyboard shortcuts
+  [ ] 8.15 Connect to live backend (replace mock with real API calls)
+  [ ] 8.16 Full integration test: agent → backend → frontend end-to-end
+
+Acceptance Criteria:
+  - All 6 pages load without errors
+  - Chain verification animation works (green path + red break path)
+  - Tamper simulation detects break at correct position
+  - 5-step evidence sealing workflow completes with all animations
+  - Compliance terminal outputs correct DPDP Act terminal session
+  - Real-time log feed updates when agent is running in demo mode
+  - Keyboard shortcuts 1-6 navigate pages, V verifies chain
+
+Notes:
+  KEY ANIMATIONS (highest priority):
+  1. Hash Chain Verification: sequential block-by-block, 150ms each
+  2. Hash computation: character-by-character cycling hex effect
+  3. Evidence sealing: 5-step modal with individual animations
+  4. Compliance terminal: typing effect with sequential check output
+  —
+
+--------------------------------------------------------------------------------
+INTEGRATION & DEMO CHECKLIST
+--------------------------------------------------------------------------------
+Status: [ ] NOT STARTED
+
+  [ ] Docker compose up starts all services
+  [ ] Seed script populates all demo data
+  [ ] Admin login works
+  [ ] Agent demo mode sends live logs
+  [ ] Pipeline page shows real-time ingestion
+  [ ] Chain verification shows 100% on seeded data
+  [ ] Tamper simulation breaks chain at correct block
+  [ ] Evidence sealing workflow completes end-to-end
+  [ ] BSA certificate downloads as PDF
+  [ ] Compliance terminal outputs correct scores
+  [ ] Demo script rehearsed and works end-to-end
+
+================================================================================
+BUILD STATS
+================================================================================
+Phases Complete:  0 / 8
+Total Subtasks:   ~85 subtasks
+Estimated Hours:  14-18 hours total (backend 7-8h, frontend 6-8h, integration 1-2h)
+
+IEEE Paper Status:   [ ] Not started
+Demo Ready:          [ ] Not ready
+Startup MVP Status:  [ ] Not ready
+
+================================================================================
+KNOWN DECISIONS & DEVIATIONS FROM PLAN
+================================================================================
+(Document any approved changes to the original PRD here)
+
+None yet.
+
+================================================================================

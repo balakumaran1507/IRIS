@@ -1,0 +1,182 @@
+================================================================================
+IRIS — PRODUCT REQUIREMENTS DOCUMENT (Quick Reference)
+Version 1.0 | March 2026
+CYBERCOM CTF / Aetherence IEEE Upgrade Submission + Startup MVP
+================================================================================
+Source documents:
+  - IRIS-PRD-v1.0.docx
+  - IRIS-Frontend-Visualization-Spec.docx
+Full specs are in those files. This is the distilled battle reference.
+================================================================================
+
+PRODUCT PITCH
+─────────────
+"Did you know the Indian Supreme Court in Arjun Panditrao vs Kailash Gorantyal
+confirmed that electronic evidence WITHOUT a Section 65B certificate is
+completely inadmissible? Most Indian companies would lose a cyber lawsuit
+today. IRIS fixes this."
+
+IRIS is NOT a SIEM. It is a legal evidence preservation LAYER on top of
+existing infrastructure. It makes companies court-ready from day one.
+
+IEEE NOVELTY ANGLE
+──────────────────
+No existing paper combines ALL of these in one system:
+  1. SHA-256 hash chain logging WITHOUT blockchain overhead
+  2. Automated BSA Section 63 certificate generation (NEW — BSA 2023 requires
+     hash values in certificates — this is brand new law as of July 2024)
+  3. Indian regulatory compliance mapping: DPDP Act 2023 + RBI + SEBI CSCRF
+  4. RFC 3161 trusted timestamping integrated into continuous logging
+  5. Evidence preservation designed for legal proceedings, not just security
+
+TARGET IEEE: "IRIS: A Cryptographic Evidence Preservation Framework for Legally
+Admissible Digital Forensics under Bharatiya Sakshya Adhiniyam 2023"
+
+USERS
+─────
+  Primary:   CISO/IT Head at mid-size Indian company
+  Secondary: Compliance Officer at BFSI/listed company (RBI/SEBI mandates)
+  Tertiary:  Startup CTO (DPDP Act deadline May 2027, penalty up to Rs 250 Cr)
+  Influencer:Corporate lawyers / law firms
+
+HASH CHAIN DESIGN
+─────────────────
+  hash[i] = SHA256(hash[i-1] + timestamp_iso + log_data + agent_id)
+  Genesis:   hash[0] = SHA256("IRIS_GENESIS_BLOCK_2026") as prev_hash
+
+  Properties:
+  - Any modification to any entry invalidates ALL subsequent hashes
+  - Deterministic: same inputs → same hash always
+  - Lightweight: no consensus, no network overhead, no blockchain
+  - O(n) verification: linear walk of the chain
+
+TECH STACK
+──────────
+  Backend:     FastAPI (Python 3.11) + asyncpg + SQLAlchemy async + Alembic
+  Database:    PostgreSQL 16 (append-only log_entries)
+  Auth:        JWT (HS256, 24h expiry) + bcrypt(cost=12) + API keys (SHA-256)
+  Timestamp:   FreeTSA.org RFC 3161 (MVP), eMudhra (production)
+  Frontend:    Next.js 14 App Router + Tailwind CSS + shadcn/ui
+  Icons:       Lucide React
+  Charts:      Recharts (AreaChart, RadarChart)
+  Fonts:       JetBrains Mono (hero font) + Inter
+  Deployment:  Docker Compose
+  Agent:       Python (watchdog library)
+
+DATABASE TABLES
+───────────────
+  agents          — registered log agents (hostname, OS, IP, api_key_hash)
+  log_entries     — APPEND-ONLY. hash + previous_hash + chain_position
+  evidence_packages — sealed court packages (draft → sealed → exported)
+  compliance_checks — framework requirements + evaluation status
+  users           — admin / analyst / legal / viewer roles
+
+API STRUCTURE
+─────────────
+  Base:   /api/v1
+  Auth:   /auth/login, /auth/register, /auth/me
+  Agents: /agents/register, /agents, /agents/{id}, /agents/{id}/heartbeat
+  Logs:   /logs/ingest, /logs/ingest/batch, /logs, /logs/{id}
+          /logs/chain/verify, /logs/chain/visualize
+  Evid:   /evidence/create, /evidence/{id}/seal, /evidence, /evidence/{id}
+          /evidence/{id}/export, /evidence/{id}/verify
+  Comply: /compliance/score, /compliance/{framework}
+          /compliance/certificate/65b, /compliance/report/{framework}
+  Dash:   /dashboard/stats, /dashboard/activity, /dashboard/alerts
+  Demo:   /demo/logs/{id}/tamper, /demo/logs/{id}/restore (DEMO_MODE only)
+
+FRONTEND PAGES
+──────────────
+  /           Dashboard — stats cards, log feed, agents, compliance overview
+  /pipeline   Log Ingestion Pipeline — 3-column real-time visualization
+  /chain      Hash Chain Explorer — THE SHOWSTOPPER (verification animation)
+  /evidence   Evidence Vault — table + sealing workflow modal
+  /compliance Compliance Center — framework cards + terminal engine
+  /logs       Log Explorer — search/filter/paginate
+  /login      Login page
+
+DESIGN TOKENS (Critical)
+────────────────────────
+  --bg-primary:    #0A0A12   Main background
+  --bg-secondary:  #12121F   Cards, sidebar
+  --bg-tertiary:   #1A1A2E   Hover states
+  --border-default:#2A2A3E   All borders
+  --text-primary:  #E8E8F0   Body text
+  --text-secondary:#8888A0   Metadata
+  --accent-blue:   #3B82F6   Primary actions
+  --accent-cyan:   #00D4AA   Hash values / crypto
+  --accent-green:  #22C55E   Success / verified
+  --accent-red:    #EF4444   Error / broken chain
+  --accent-yellow: #F59E0B   Warning / partial
+  --accent-purple: #8B5CF6   Evidence / sealed
+  --accent-pink:   #E94560   IRIS brand / CTAs
+
+BSA SECTION 63 CERTIFICATE FIELDS
+──────────────────────────────────
+  1. Device Identification  ← from agent: hostname + OS + IP
+  2. Operational Period     ← from agent: first_heartbeat → now
+  3. Regular Use Statement  ← template legal text
+  4. Operating Condition    ← from agent health/heartbeat data
+  5. Data Reproduction      ← IRIS system description template
+  6. Hash Value (NEW BSA 2023 requirement) ← SHA-256 of evidence package
+  7. Signatory Block        ← user profile + date (physical signature blank)
+
+COMPLIANCE FRAMEWORKS (seeded requirements)
+───────────────────────────────────────────
+  DPDP Act 2023    — 15 requirements (compliance deadline: May 2027)
+  RBI Guidelines   — 10 requirements
+  SEBI CSCRF       — 10 requirements
+  ISO 27001:2022   — 10 Annex A controls (logging/evidence related)
+  SOC 2            — 10 requirements (stretch goal)
+
+  Demo baseline: DPDP Act = 76.7% (11 PASS, 1 PARTIAL, 3 FAIL)
+
+DEMO AGENTS (seed data)
+───────────────────────
+  web-server-01  / iris-web-prod-01 / Ubuntu 22.04 / 10.0.1.15
+  db-server-01   / iris-db-prod-01  / Ubuntu 22.04 / 10.0.2.8
+  app-server-01  / iris-app-prod-01 / Ubuntu 22.04 / 10.0.1.22
+
+DEMO SEQUENCE
+─────────────
+  1. Dashboard tour (2 min)
+     → stats cards, active agents, chain integrity 100%, compliance score
+  2. Log Pipeline (2 min)
+     → real-time ingestion, hash computation animation, chain growing
+  3. Chain Verification — THE MOMENT (3 min)
+     → click "Verify Chain Integrity" → blocks go green one by one
+     → enable tamper simulation → tamper one entry
+     → re-verify → blocks green... green... RED "CHAIN BROKEN"
+     → "No one — not insider, not hacker, not admin — can alter evidence"
+  4. Evidence Vault (2 min)
+     → 5-step sealing animation → BSA certificate auto-generated
+  5. Compliance (1 min)
+     → DPDP terminal output → 76.7% → mention Rs 250 Cr penalty
+  6. Close: "Court-ready from day one. Every log. Every chain. Every cert."
+
+OUT OF SCOPE (DO NOT BUILD)
+───────────────────────────
+  - AI/RAG natural language queries
+  - Blockchain anything
+  - Windows/macOS agents
+  - Incident replay
+  - Insurance scoring
+  - Slack/Teams integrations
+  - Multi-tenancy
+  - Complex RBAC beyond 4 roles
+  - Production RFC 3161 TSA (FreeTSA for demo)
+
+DEMO CREDENTIALS
+────────────────
+  Admin: admin@iris.local / demo123
+
+IEEE METRICS TO BENCHMARK
+──────────────────────────
+  - Hash throughput: 500K-1M hashes/sec target
+  - Chain verify speed: O(n), ~2-5 seconds for 100K entries
+  - Tamper detection: 100% accuracy (deterministic)
+  - Storage overhead: ~15-20% over raw logs
+  - Certificate generation: <1 second for packages up to 10K entries
+  - Log ingest API: <50ms per entry, <200ms per batch of 100
+
+================================================================================
